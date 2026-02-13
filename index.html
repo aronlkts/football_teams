@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soccer Team Randomizer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      margin-bottom: 0.25rem;
+      text-align: center;
+    }
+    h1 span { font-size: 2.6rem; }
+    .subtitle {
+      color: #94b8c8;
+      margin-bottom: 2rem;
+      font-size: 1rem;
+      text-align: center;
+    }
+
+    /* ── Input Section ── */
+    .input-section {
+      background: rgba(255,255,255,0.07);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 1.75rem;
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 1.5rem;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-row input::placeholder { color: rgba(255,255,255,0.4); }
+    .input-row input:focus { border-color: #4fc3f7; }
+
+    .btn {
+      padding: 0.75rem 1.25rem;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .btn:active { transform: scale(0.96); }
+
+    .btn-add {
+      background: #4fc3f7;
+      color: #0a1929;
+    }
+    .btn-add:hover { box-shadow: 0 0 14px rgba(79,195,247,0.5); }
+
+    /* ── Player List ── */
+    .player-list {
+      list-style: none;
+      margin-top: 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .player-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(255,255,255,0.12);
+      padding: 0.4rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.95rem;
+      animation: popIn 0.25s ease;
+    }
+    .player-chip .remove {
+      background: none;
+      border: none;
+      color: #ef9a9a;
+      font-size: 1.1rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 0.1rem;
+    }
+    .player-chip .remove:hover { color: #e57373; }
+
+    .player-count {
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      color: #94b8c8;
+    }
+
+    /* ── Action Buttons ── */
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-shuffle {
+      background: linear-gradient(135deg, #43a047, #66bb6a);
+      color: #fff;
+      padding: 0.85rem 2rem;
+      font-size: 1.1rem;
+      border-radius: 12px;
+    }
+    .btn-shuffle:hover { box-shadow: 0 0 18px rgba(102,187,106,0.5); }
+    .btn-shuffle:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-reset {
+      background: rgba(255,255,255,0.1);
+      color: #ccc;
+      border-radius: 12px;
+      padding: 0.85rem 1.5rem;
+      font-size: 1rem;
+    }
+    .btn-reset:hover { background: rgba(255,255,255,0.18); }
+
+    /* ── Teams Display ── */
+    .teams-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      width: 100%;
+      max-width: 700px;
+    }
+
+    .team-card {
+      border-radius: 16px;
+      padding: 1.5rem;
+      text-align: center;
+      animation: slideUp 0.4s ease;
+    }
+    .team-card.team-a {
+      background: linear-gradient(160deg, rgba(33,150,243,0.25), rgba(33,150,243,0.08));
+      border: 1px solid rgba(33,150,243,0.35);
+    }
+    .team-card.team-b {
+      background: linear-gradient(160deg, rgba(244,67,54,0.25), rgba(244,67,54,0.08));
+      border: 1px solid rgba(244,67,54,0.35);
+    }
+
+    .team-card h2 {
+      font-size: 1.3rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+    .team-a h2 { color: #64b5f6; }
+    .team-b h2 { color: #ef5350; }
+
+    .team-card ol {
+      list-style: none;
+      counter-reset: player;
+    }
+    .team-card ol li {
+      counter-increment: player;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 1.05rem;
+      animation: fadeIn 0.3s ease both;
+    }
+    .team-card ol li::before {
+      content: counter(player) ". ";
+      opacity: 0.5;
+      font-size: 0.9rem;
+    }
+    .team-card ol li:last-child { border-bottom: none; }
+
+    /* ── Animations ── */
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes slideUp {
+      0% { transform: translateY(24px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: translateX(8px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 560px) {
+      h1 { font-size: 1.5rem; }
+      h1 span { font-size: 1.8rem; }
+      .teams-container { grid-template-columns: 1fr; }
+      .input-section { padding: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <h1><span>⚽</span> Soccer Team Randomizer</h1>
+  <p class="subtitle">Add players, then shuffle them into two random teams!</p>
+
+  <!-- Input -->
+  <div class="input-section">
+    <div class="input-row">
+      <input
+        type="text"
+        id="playerInput"
+        placeholder="Enter player name…"
+        autocomplete="off"
+      />
+      <button class="btn btn-add" id="addBtn">Add</button>
+    </div>
+    <ul class="player-list" id="playerList"></ul>
+    <p class="player-count" id="playerCount"></p>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-shuffle" id="shuffleBtn" disabled>
+      🔀 Randomize Teams
+    </button>
+    <button class="btn btn-reset" id="resetBtn">↻ Reset</button>
+  </div>
+
+  <!-- Teams -->
+  <div class="teams-container" id="teamsContainer"></div>
+
+  <script>
+    const playerInput  = document.getElementById('playerInput');
+    const addBtn       = document.getElementById('addBtn');
+    const playerList   = document.getElementById('playerList');
+    const playerCount  = document.getElementById('playerCount');
+    const shuffleBtn   = document.getElementById('shuffleBtn');
+    const resetBtn     = document.getElementById('resetBtn');
+    const teamsContainer = document.getElementById('teamsContainer');
+
+    let players = [];
+
+    /* ── Helpers ── */
+    function updateUI() {
+      // Chips
+      playerList.innerHTML = players
+        .map((name, i) =>
+          `<li class="player-chip">
+            ${escapeHtml(name)}
+            <button class="remove" data-index="${i}" title="Remove">&times;</button>
+          </li>`
+        )
+        .join('');
+
+      // Count
+      playerCount.textContent = players.length
+        ? `${players.length} player${players.length > 1 ? 's' : ''} added`
+        : '';
+
+      // Shuffle button state
+      shuffleBtn.disabled = players.length < 2;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    /* ── Add Player ── */
+    function addPlayer() {
+      const name = playerInput.value.trim();
+      if (!name) return;
+      players.push(name);
+      playerInput.value = '';
+      playerInput.focus();
+      updateUI();
+    }
+
+    addBtn.addEventListener('click', addPlayer);
+    playerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addPlayer();
+    });
+
+    /* ── Remove Player ── */
+    playerList.addEventListener('click', (e) => {
+      if (e.target.classList.contains('remove')) {
+        const idx = parseInt(e.target.dataset.index, 10);
+        players.splice(idx, 1);
+        updateUI();
+      }
+    });
+
+    /* ── Shuffle / Randomize ── */
+    shuffleBtn.addEventListener('click', () => {
+      const shuffled = shuffle(players);
+      const mid = Math.ceil(shuffled.length / 2);
+      const teamA = shuffled.slice(0, mid);
+      const teamB = shuffled.slice(mid);
+
+      teamsContainer.innerHTML = `
+        <div class="team-card team-a">
+          <h2>🔵 Team Blue</h2>
+          <ol>${teamA.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ol>
+        </div>
+        <div class="team-card team-b">
+          <h2>🔴 Team Red</h2>
+          <ol>${teamB.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ol>
+        </div>
+      `;
+
+      // Stagger list-item animations
+      teamsContainer.querySelectorAll('li').forEach((li, i) => {
+        li.style.animationDelay = `${i * 0.06}s`;
+      });
+    });
+
+    /* ── Reset ── */
+    resetBtn.addEventListener('click', () => {
+      players = [];
+      teamsContainer.innerHTML = '';
+      updateUI();
+      playerInput.focus();
+    });
+
+    // Init
+    updateUI();
+    playerInput.focus();
+  </script>
+</body>
+</html>
+
